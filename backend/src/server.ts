@@ -1,11 +1,18 @@
+/*
+  expressはNode.jsのWebアプリケーションフレームワークであり、HTTPサーバーを簡単に構築するためのライブラリ。
+  expressを使用することで、ルーティング、ミドルウェアの管理、リクエストとレスポンスの処理などを簡単に行うことができる。
+  また@types/expressを導入することでTypeScriptによる型定義が利用でき、開発時の補完や型チェックが可能になる。
+*/
 import express from "express";
 
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-app.listen(PORT, () => {
-    console.log(`サーバーを動かします ${PORT}`);
-});
+/* 
+  JSON形式のリクエストボディを解析するためのミドルウェアを追加
+  req.bodyにJSON形式のデータを格納することができるようになる。
+*/
+app.use(express.json());
 
 /* 
 　　typescriptの型推論req,res
@@ -18,3 +25,23 @@ app.get("/api/health",(req, res) => {
         message: "サーバーは正常に動作しています"
      });
 })
+
+app.post("/api/test",(req, res) => {
+    /*
+      例えば{"gameId": "game001","cleared": true}のようなJSON形式のリクエストボディを送信した場合、
+      req.bodyには{gameId: "game001", cleared: true}のようなオブジェクトが格納される。
+      また、const gameId = req.body.gameId;、const cleared = req.body.cleared;
+      のように、req.bodyから直接値を取得することもできる。
+    */
+    console.log(req.body);
+
+    res.status(200).json({
+        received: true,
+        message: "データを受け取りました"
+    });
+})
+
+// 一連の流れが完了したら、サーバーを起動する
+app.listen(PORT, () => {
+    console.log(`サーバーを動かします http://localhost:${PORT}`);
+});

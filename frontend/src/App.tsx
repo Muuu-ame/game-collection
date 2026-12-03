@@ -1,122 +1,62 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
 import './App.css'
+import { useState, useEffect } from 'react'
 
 function App() {
-  const [count, setCount] = useState(0)
+    const [status, setStatus] = useState('未接続');
 
-  return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
+    useEffect(() => {
+        const fetchData = async () => {
+            try {
+                const response = await fetch('/api/health');
 
-      <div className="ticks"></div>
+                // レスポンスが正常でない場合はエラーを投げる(500系や404など)
+                if (!response.ok) {
+                    throw new Error('接続エラー');
+                }
 
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
+                const data = await response.json();
+                setStatus(data.status);
+            } catch (error) {
+                console.error('接続エラー', error);
+                setStatus('接続エラー');
+            }
+        };
 
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+        fetchData();
+    }, []);
+
+    // 送信テスト用の自作関数。
+    function sendTest() {
+        // getの時とは違い、postの時はbodyにデータを入れる必要がある。
+        fetch('/api/test', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ gameId: 'game001', cleared: true }),
+        })
+            /*
+              .then： fetchのレスポンスを受け取り、JSON形式に変換する
+              fetch() は通信が完了するまで時間がかかるため、すぐに結果が返ってくるわけではない。
+              そのため、fetch() の結果を受け取るために .then() を使って非同期処理を行う。
+              .then() の中で response.json() を呼び出すことで、レスポンスのボディを JSON 形式に変換する。
+            */
+            .then((response) => response.json())
+            .then((data) => {
+                console.log('サーバーからのレスポンス:', data);
+            })
+            .catch((error) => {
+            console.error('接続エラー:', error);
+            });
+    }
+
+    return (
+        <>
+        <h1>Game Collection</h1>
+            <p>接続状況: {status}</p>
+            <button onClick={sendTest}>送信テスト</button>
+        </>
+    )
 }
 
 export default App
