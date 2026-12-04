@@ -19,11 +19,11 @@ app.use(express.json());
    もともとそこに入るべき型(request, response)が決まっているので、
    文中のreq,resの型を推論してくれる。
 */
-app.get("/api/health",(req, res) => {
-    res.status(200).json({ 
+app.get("/api/health", (req, res) => {
+    res.status(200).json({
         status: "ok",
         message: "サーバーは正常に動作しています"
-     });
+    });
 })
 
 app.post("/api/test",(req, res) => {
@@ -35,10 +35,18 @@ app.post("/api/test",(req, res) => {
     */
     console.log(req.body);
 
+    const gameid = req.body.gameId;
+    const cleared = req.body.cleared;
+
     res.status(200).json({
         received: true,
-        message: "データを受け取りました"
+        message: "データを受け取りました",
+        gameId: gameid,
+        cleared: cleared
     });
+
+    console.log("gameId:", gameid);
+    console.log("cleared:", cleared);
 })
 
 // 一連の流れが完了したら、サーバーを起動する
