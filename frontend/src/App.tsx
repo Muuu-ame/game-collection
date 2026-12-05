@@ -3,8 +3,19 @@ import { useState, useEffect } from 'react'
 
 function App() {
     const [status, setStatus] = useState('未接続');
+    const [userId, setUserId] = useState<string | null>(null);
 
     useEffect(() => {
+        let storedUserId = localStorage.getItem('userId');
+
+        if (storedUserId === null) {
+            storedUserId = crypto.randomUUID();
+            localStorage.setItem('userId', storedUserId);
+        }
+
+        setUserId(storedUserId);
+        console.log('ユーザーID:', storedUserId);
+
         const fetchData = async () => {
             try {
                 const response = await fetch('/api/health');
@@ -33,7 +44,12 @@ function App() {
             headers: {
                 'Content-Type': 'application/json',
             },
-            body: JSON.stringify({ gameId: 'game001', cleared: true }),
+            // 送るデータ(JSON形式)をbodyに入れる。JSON形式に変換するためにJSON.stringify()を使う。
+            body: JSON.stringify({ 
+                // userId: userId,
+                userId, 
+                gameId: 'game001', 
+                cleared: true }),
         })
             /*
               .then： fetchのレスポンスを受け取り、JSON形式に変換する

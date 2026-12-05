@@ -33,4 +33,4 @@ dist-ssr
 *.key
 
 # Runtime data
-backend/data/
+backend/data/user.json

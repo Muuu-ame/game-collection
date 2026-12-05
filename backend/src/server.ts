@@ -35,12 +35,30 @@ app.post("/api/test",(req, res) => {
     */
     console.log(req.body);
 
+    const userId = req.body.userId;
     const gameid = req.body.gameId;
     const cleared = req.body.cleared;
+
+    const GAME_IDS: readonly string[] = [
+        "game001", "game002", "game003"
+    ] as const;
+
+    if (
+        typeof gameid !== "string" ||
+        !GAME_IDS.includes(gameid) ||
+        typeof cleared !== "boolean"
+    ) {
+        res.status(400).json({
+            received: false,
+            message: "無効なリクエストです"
+        });
+    return;
+    }
 
     res.status(200).json({
         received: true,
         message: "データを受け取りました",
+        userId: userId,
         gameId: gameid,
         cleared: cleared
     });
