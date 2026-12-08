@@ -1,5 +1,6 @@
-第1回
-前回までのあらすじ
+今回は後続への説明が含まれるためコードや説明が冗長となる
+TypeScriptが全く分からない人でも理解できるように制作する
+
 Webに直接ゲームをぶち込もうとするとやはり重い！
 ということであらかじめ完成されているWebサイトのほうにゲームを移そう。
 クリア判定はボタンにURLを内蔵しておいて、クリアした場合にそこに飛ぶことでポイントを合算しよう
@@ -100,3 +101,160 @@ Request	クライアントから送られてくる要求
 Response	サーバーから返す応答
 JSON	データを表現する形式
 Middleware	リクエストとレスポンスの間で処理を行う仕組み
+
+6. データ保存の仕組み
+今回はデータベースを使用せず、JSONファイルにデータを保存する方式を採用する。
+
+JSONファイルは、文字列としてデータを保存できるファイル形式。
+
+例えば、次のようなデータを保存する。
+{
+  "users": {
+    "ユーザーID001": {
+      "clearedGameIds": ["game001", "game002"]
+    },
+    "ユーザーID002": {
+      "clearedGameIds": ["game001"]
+    }
+  }
+}
+
+この構造では、
+- users：ユーザー全体の情報
+- ユーザーID001：匿名ユーザーを識別するID
+- clearedGameIds：そのユーザーがクリアしたゲームのID一覧
+を表している。
+JSONファイルを扱うための機能
+Node.jsには、ファイルを操作するための機能が用意されている。
+
+今回は fs/promises を使用する。
+関数	役割
+readFile()	ファイルを読み込む
+writeFile()	ファイルに書き込む
+mkdir()	フォルダを作成する
+access()	ファイルやフォルダの存在・アクセス権限を確認する
+
+fs/promises は、これらのファイル操作をPromiseという非同期処理の仕組みで扱えるようにしたもの。
+Promise（プロミス）
+Promiseは、時間のかかる処理が将来完了することを表す仕組み。
+
+例えば、ファイルの読み込みには時間がかかる場合がある。その間、プログラム全体を停止させずに処理を進められる。
+readFile(filePath, 'utf8')
+  .then((data) => {
+    console.log(data);
+  });
+
+- readFile()：ファイルの読み込みを開始する。
+- .then()：読み込みが成功した後に実行する処理を登録する。
+- data：読み込んだファイルの内容。
+JSON.parse() と JSON.stringify()
+JSONファイルとJavaScriptのオブジェクトは、そのままでは同じものとして扱えない。
+
+そのため、相互に変換する必要がある。
+関数	役割
+JSON.parse()	JSON文字列をJavaScriptのオブジェクトに変換する
+JSON.stringify()	JavaScriptのオブジェクトをJSON文字列に変換する
+
+例えば、
+const data = JSON.parse('{"score":100}');
+
+これによって、JSON文字列をJavaScriptのオブジェクトとして扱えるようになる。
+
+逆に、
+const data = JSON.stringify({ score: 100 });
+
+とすれば、オブジェクトをJSON文字列に変換できる。
+
+7. TypeScriptのinterfaceとexport
+interface
+interface は、オブジェクトがどのようなデータを持つのかを定義する仕組み。
+
+例えば、
+interface User {
+  clearedGameIds: string[];
+}
+
+これは User というオブジェクトが、文字列の配列である clearedGameIds を持つことを定義している。
+
+string[] は文字列を複数格納できる配列を意味する。
+
+また、別のinterfaceを組み合わせることもできる。
+interface UserStorage {
+  users: { [userId: string]: User }
+}
+
+これはユーザーIDをキーとして、対応するユーザー情報を管理する構造。
+export と import
+export は、別のファイルから関数や変数などを利用できるようにする仕組み。
+export function loadUsers() {
+  // 処理
+}
+
+別のファイルでは import を使用する。
+import { loadUsers } from './services/userStorage.js';
+
+
+C#の public に少し似ているが、export はファイル（モジュール）間で機能を共有するための仕組み。
+
+8. エラー処理
+プログラムでは、想定外の状況が発生することがある。
+
+例えば、
+- ファイルが存在しない。
+- ファイルにアクセスできない。
+- JSONの形式が壊れている。
+- サーバーとの通信に失敗する。
+こうした状況に対応するためにエラー処理を行う。
+catch()
+Promiseで発生したエラーを受け取るための仕組み。
+readFile(filePath, 'utf8')
+  .catch((error) => {
+    console.error(error);
+  });
+
+error には発生したエラーの情報が入る。
+throw
+throw はエラーを発生させたり、受け取ったエラーを再度上位に伝えたりするために使用する。
+if (error.code !== 'ENOENT') {
+  throw error;
+}
+
+ENOENT は、指定したファイルやディレクトリが存在しない場合などに発生するエラーコード。
+
+今回のシステムでは、ファイルが存在しない場合は初期ファイルを作成し、それ以外のエラーはそのまま伝えるようにしている。
+
+9. ユーザー識別の仕組み
+今回はユーザー登録を行わないため、ブラウザごとに匿名IDを発行する。
+
+IDの生成には、ブラウザに用意されている crypto.randomUUID() を使用する。
+const userId = crypto.randomUUID();
+
+生成したIDは localStorage に保存する。
+localStorage.setItem('userId', userId);
+
+次回アクセス時には、
+const userId = localStorage.getItem('userId');
+
+で保存済みのIDを取得できる。
+localStorage
+ブラウザ内にデータを保存する仕組み。
+- ブラウザを閉じてもデータが残る。
+- PCやスマートフォンを再起動しても基本的に残る。
+- ブラウザのデータを消去すると失われる。
+- 別のブラウザや端末では別々に管理される。
+今回は匿名IDだけをスマートフォン側に保存し、クリア記録はサーバー側で管理する。
+
+なお、匿名IDは本人確認や認証を保証するものではない。
+
+10. 現在のデータ管理の構成
+ここまでの内容をまとめると、次のような構成になる。
+
+フロントエンド（React）
+匿名IDをlocalStorageに保存ゲームのクリア情報をAPIに送信
+↓↑
+HTTP / JSON
+バックエンド（Express）
+リクエストの検証、ユーザーデータの読み書き
+↓↑
+JSONファイル（users.json）
+ユーザーIDとクリア済みゲームIDを保存

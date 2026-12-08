@@ -5,6 +5,9 @@
 */
 import express from "express";
 
+// userStorage.tsからloadUsers関数とsaveUsers関数をインポートする。
+import { loadUsers, saveUsers } from "./userStorage";
+
 const app = express();
 const PORT = process.env.PORT || 3000;
 
