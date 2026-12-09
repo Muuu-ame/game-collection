@@ -5,7 +5,7 @@ interface User {
   clearedGameIds: string[];
 }
 
-interface UserStorage {
+export interface UserStorage {
   users: { [userId: string]: User }
 }
 

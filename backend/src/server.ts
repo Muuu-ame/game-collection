@@ -5,11 +5,12 @@
 */
 import express from "express";
 
-// userStorage.tsからloadUsers関数とsaveUsers関数をインポートする。
-import { loadUsers, saveUsers } from "./userStorage";
+// userStorage.tsからloadUsers関数とsaveUsers関数,UserStorageインターフェースをインポートする。
+import { loadUsers, saveUsers, UserStorage } from "./userStorage";
 
 const app = express();
 const PORT = process.env.PORT || 3000;
+let users: UserStorage;
 
 /* 
   JSON形式のリクエストボディを解析するためのミドルウェアを追加
@@ -42,6 +43,14 @@ app.post("/api/test",(req, res) => {
     const gameid = req.body.gameId;
     const cleared = req.body.cleared;
 
+    /*
+      ?の後の式は、条件演算子（ternary operator）と呼ばれるもので、
+      条件式がtrueの場合は?の前の式が評価され、falseの場合は:の後の式が評価される。
+      ようするにif文の簡略化である。
+    */
+    userId in users.users ? 
+    console.log("ユーザーが存在します") : console.log("ユーザーが存在しません");
+
     const GAME_IDS: readonly string[] = [
         "game001", "game002", "game003"
     ] as const;
@@ -70,7 +79,23 @@ app.post("/api/test",(req, res) => {
     console.log("cleared:", cleared);
 })
 
-// 一連の流れが完了したら、サーバーを起動する
-app.listen(PORT, () => {
-    console.log(`サーバーを動かします http://localhost:${PORT}`);
-});
+async function startServer() {
+    // ユーザーデータをロードする
+    users = await loadUsers();
+    console.log("ユーザーデータをロードしました:", users);
+
+    app.listen(PORT, () => {
+        console.log(`サーバーがポート${PORT}で起動しました`);
+    });
+}
+
+// サーバーを起動する
+startServer()
+    /* 
+      もしサーバーの起動中にエラーが発生した場合、
+      エラーメッセージをコンソールに出力してプロセスを終了する。
+    */
+    .catch((error) => {
+    console.error("サーバーの起動中にエラーが発生しました:", error);
+    process.exit(1);
+})
