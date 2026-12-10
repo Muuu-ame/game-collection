@@ -5,8 +5,16 @@
 */
 import express from "express";
 
-// userStorage.tsからloadUsers関数とsaveUsers関数,UserStorageインターフェースをインポートする。
-import { loadUsers, saveUsers, UserStorage } from "./userStorage";
+/*
+  userStorage.tsからloadUsers関数とsaveUsers関数,UserStorageインターフェースをインポートする。
+  開発時はtsxを使用してTypeScriptのコードを直接実行することができるが、
+  本番環境ではTypeScriptのコードをJavaScriptにコンパイルしてから実行する必要がある。
+  コンパイル自体は自身で行うことは基本的にないが、tsconfig.jsonの設定で
+  コンパイル後のファイルの拡張子を.jsにする必要がある。
+  そのため、import文で指定するファイルの拡張子は.jsにする必要がある。
+*/
+import { loadUsers, saveUsers } from "./userStorage.js";
+import type { UserStorage } from "./userStorage.js";
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -30,7 +38,7 @@ app.get("/api/health", (req, res) => {
     });
 })
 
-app.post("/api/test",(req, res) => {
+app.post("/api/test",async (req, res) => {
     /*
       例えば{"gameId": "game001","cleared": true}のようなJSON形式のリクエストボディを送信した場合、
       req.bodyには{gameId: "game001", cleared: true}のようなオブジェクトが格納される。
@@ -43,19 +51,13 @@ app.post("/api/test",(req, res) => {
     const gameid = req.body.gameId;
     const cleared = req.body.cleared;
 
-    /*
-      ?の後の式は、条件演算子（ternary operator）と呼ばれるもので、
-      条件式がtrueの場合は?の前の式が評価され、falseの場合は:の後の式が評価される。
-      ようするにif文の簡略化である。
-    */
-    userId in users.users ? 
-    console.log("ユーザーが存在します") : console.log("ユーザーが存在しません");
-
     const GAME_IDS: readonly string[] = [
         "game001", "game002", "game003"
     ] as const;
 
     if (
+        typeof userId !== "string" ||
+        userId.length === 0 ||
         typeof gameid !== "string" ||
         !GAME_IDS.includes(gameid) ||
         typeof cleared !== "boolean"
@@ -64,7 +66,39 @@ app.post("/api/test",(req, res) => {
             received: false,
             message: "無効なリクエストです"
         });
-    return;
+        return;
+    }
+
+    /*
+      次のif文は、users in users.users ? users.users[userId] : { clearedGameIds: [] };
+      のように書き換えることができる。
+      ?の後の式は、条件演算子（ternary operator）と呼ばれるもので、
+      条件式がtrueの場合は?の前の式が評価され、falseの場合は:の後の式が評価される。
+      ただし、この場合は、ユーザーが存在しない場合に新しいユーザーを作成する必要があるため、
+      if文を使用してユーザーが存在しない場合に新しいユーザーを作成する処理を追加する必要がある。
+    */
+
+    /* 
+      hasOwnはそのオブジェクト自身が指定したプロパティを持っているか確認する関数。
+      inは、オブジェクト自身が持つプロパティだけでなく、継承したプロパティも判定してしまう。
+    */
+    if (!Object.hasOwn(users.users, userId)) {
+        users.users[userId] = { clearedGameIds: [] };
+    }
+
+    if (cleared && !users.users[userId].clearedGameIds.includes(gameid)) {
+        users.users[userId].clearedGameIds.push(gameid);
+        try {
+            await saveUsers(users);
+            console.log("ユーザーデータを保存しました:", users);
+        } catch (error) {
+            console.error("ユーザーデータの保存中にエラーが発生しました:", error);
+            res.status(500).json({
+                received: false,
+                message: "サーバーエラーが発生しました"
+            });
+            return;
+        }
     }
 
     res.status(200).json({
