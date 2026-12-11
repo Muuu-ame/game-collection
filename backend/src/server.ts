@@ -113,6 +113,20 @@ app.post("/api/test",async (req, res) => {
     console.log("cleared:", cleared);
 })
 
+app.get("/api/users/:userId", (req, res) => {
+    const userId = req.params.userId;
+    if (!Object.hasOwn(users.users, userId)) {
+        res.status(200).json({
+            clearedGameIds: []
+        });
+        return;
+    }
+
+    res.status(200).json({
+        clearedGameIds: users.users[userId].clearedGameIds
+    });
+});
+
 async function startServer() {
     // ユーザーデータをロードする
     users = await loadUsers();

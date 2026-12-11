@@ -2,8 +2,10 @@ import './App.css'
 import { useState, useEffect } from 'react'
 
 function App() {
+    // ReactのHooksはコンポーネントのトップレベルで呼び出す
     const [status, setStatus] = useState('未接続');
     const [userId, setUserId] = useState<string | null>(null);
+    const [clearedGameIds, setClearedGameIds] = useState<string[]>([]);
 
     useEffect(() => {
         let storedUserId = localStorage.getItem('userId');
@@ -27,11 +29,20 @@ function App() {
 
                 const data = await response.json();
                 setStatus(data.status);
+
+                const userResponse = await fetch(`/api/users/${storedUserId}`);
+
+                if (!userResponse.ok) {
+                    throw new Error('ユーザーデータの取得に失敗しました')
+                }
+
+                const userData = await userResponse.json();
+                setClearedGameIds(userData.clearedGameIds);
             } catch (error) {
                 console.error('接続エラー', error);
                 setStatus('接続エラー');
             }
-        };
+    };
 
         fetchData();
     }, []);
@@ -72,6 +83,8 @@ function App() {
         <h1>Game Collection</h1>
             <p>接続状況: {status}</p>
             <button onClick={sendTest}>送信テスト</button>
+
+            <p>クリア済みゲーム：{clearedGameIds.join(', ')}</p>
         </>
     )
 }
