@@ -38,18 +38,14 @@ app.get("/api/health", (req, res) => {
     });
 })
 
-app.post("/api/test",async (req, res) => {
+app.post("/api/users/:userId/games/:gameId/clear",async (req, res) => {
     /*
-      例えば{"gameId": "game001","cleared": true}のようなJSON形式のリクエストボディを送信した場合、
-      req.bodyには{gameId: "game001", cleared: true}のようなオブジェクトが格納される。
-      また、const gameId = req.body.gameId;、const cleared = req.body.cleared;
-      のように、req.bodyから直接値を取得することもできる。
+      URLに含まれるパラメータを取得する。
+      :userId と :gameId に対応する値を
+      req.params.userId と req.params.gameId で取得できる。
     */
-    console.log(req.body);
-
-    const userId = req.body.userId;
-    const gameid = req.body.gameId;
-    const cleared = req.body.cleared;
+    const userId = req.params.userId;
+    const gameId = req.params.gameId;
 
     const GAME_IDS: readonly string[] = [
         "game001", "game002", "game003"
@@ -58,9 +54,8 @@ app.post("/api/test",async (req, res) => {
     if (
         typeof userId !== "string" ||
         userId.length === 0 ||
-        typeof gameid !== "string" ||
-        !GAME_IDS.includes(gameid) ||
-        typeof cleared !== "boolean"
+        typeof gameId !== "string" ||
+        !GAME_IDS.includes(gameId)
     ) {
         res.status(400).json({
             received: false,
@@ -86,10 +81,22 @@ app.post("/api/test",async (req, res) => {
         users.users[userId] = { clearedGameIds: [] };
     }
 
-    if (cleared && !users.users[userId].clearedGameIds.includes(gameid)) {
-        users.users[userId].clearedGameIds.push(gameid);
+    if (!users.users[userId].clearedGameIds.includes(gameId)) {
+        const nextUsers: UserStorage = {
+            users: {
+                ...users.users,
+                [userId]: {
+                    clearedGameIds: [
+                        ...users.users[userId].clearedGameIds,
+                        gameId
+                    ]
+                }
+            }
+        };
+
         try {
-            await saveUsers(users);
+            await saveUsers(nextUsers);
+            users = nextUsers;
             console.log("ユーザーデータを保存しました:", users);
         } catch (error) {
             console.error("ユーザーデータの保存中にエラーが発生しました:", error);
@@ -105,12 +112,10 @@ app.post("/api/test",async (req, res) => {
         received: true,
         message: "データを受け取りました",
         userId: userId,
-        gameId: gameid,
-        cleared: cleared
+        gameId: gameId,
     });
 
-    console.log("gameId:", gameid);
-    console.log("cleared:", cleared);
+    console.log("gameId:", gameId);
 })
 
 app.get("/api/users/:userId", (req, res) => {

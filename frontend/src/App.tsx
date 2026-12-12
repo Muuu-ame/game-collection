@@ -50,17 +50,8 @@ function App() {
     // 送信テスト用の自作関数。
     function sendTest() {
         // getの時とは違い、postの時はbodyにデータを入れる必要がある。
-        fetch('/api/test', {
+        fetch(`/api/users/${userId}/games/game001/clear`, {
             method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-            },
-            // 送るデータ(JSON形式)をbodyに入れる。JSON形式に変換するためにJSON.stringify()を使う。
-            body: JSON.stringify({ 
-                // userId: userId,
-                userId, 
-                gameId: 'game001', 
-                cleared: true }),
         })
             /*
               .then： fetchやpromiseなど非同期処理の結果を受け取った後に実行する処理を登録する。
