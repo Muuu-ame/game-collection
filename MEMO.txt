@@ -5,6 +5,7 @@ Webに直接ゲームをぶち込もうとするとやはり重い！
 ということであらかじめ完成されているWebサイトのほうにゲームを移そう。
 クリア判定はボタンにURLを内蔵しておいて、クリアした場合にそこに飛ぶことでポイントを合算しよう
 ただし問題が...
+
 どこにデータを保存するの？
 - サーバー側に置くとデータベースが必要 → 必要な知識が増える！
 - ならスマホ側なら...？ → 未検証、上より不安定
@@ -33,7 +34,6 @@ Webに直接ゲームをぶち込もうとするとやはり重い！
 - 必要以上に複雑な仕組みを作らない。
 - 一般利用者が簡単に不正できるような穴を防ぐ。
 - 高度な技術を持つ人による改造までは完全に防ごうとしない。できない。
-
 3. 使用技術の知識
 TypeScript
 JavaScriptに型の仕組みを追加したプログラミング言語。
@@ -42,6 +42,8 @@ JavaScriptに型の仕組みを追加したプログラミング言語。
 let score: number = 100;
 let playerName: string = "Player";
 let isCleared: boolean = true;
+
+
 このように変数の型を指定できる。
 
 メリット
@@ -49,7 +51,6 @@ let isCleared: boolean = true;
 - コードの意図が分かりやすくなる。
 - 複数人で開発するときに役立つ。
 今回はフロントエンドとバックエンドの両方で使用する。
-
 React
 Webサイトの画面を構築するためのライブラリ。
 画面をコンポーネントという再利用可能な単位に分割して作る。
@@ -60,23 +61,23 @@ Webサイトの画面を構築するためのライブラリ。
 - コレクション表示
 - ボタン
 などを個別に管理できる。
-
 Node.js
 JavaScriptをブラウザ以外の環境でも実行できる実行環境。
 今回はバックエンドを動かすために使用する。
-
 Express
 Node.jsでWebサーバーやAPIを構築するためのフレームワーク。
 HTTPリクエストを受け取り、適切な処理に振り分ける役割を持つ。
+
 例えば、
 app.get("/api/hello", (_req, res) => {
   res.json({
     message: "Hello!"
   });
 });
+
+
 これは /api/hello にGETリクエストが来たとき、JSON形式で応答する処理。
 Express自体がデータを保存するわけではなく、データ処理は別途実装する。
-
 Vite
 Reactの開発環境を構築するために使用するツール。
 開発サーバーの起動や、本番用ファイルのビルドなどを担当する。
@@ -90,7 +91,6 @@ middleware	認証・リクエスト検証など
 shared	共通の型定義
 
 ※ services はフロントエンドとバックエンドで役割が異なる。
-
 5. Expressで覚えておきたい基本用語
 用語	意味
 API	ソフトウェア同士が機能やデータをやり取りするための窓口
@@ -102,6 +102,28 @@ Response	サーバーから返す応答
 JSON	データを表現する形式
 Middleware	リクエストとレスポンスの間で処理を行う仕組み
 
+URLパラメータ
+URLの一部に値を含めて、サーバーに情報を渡す仕組み。
+
+例えば、
+app.get("/api/users/:userId", (req, res) => {
+  const userId = req.params.userId;
+});
+
+
+この場合、:userId の部分がURLパラメータになる。
+
+例えば /api/users/user001 にアクセスした場合、req.params.userId から "user001" という値を取得できる。
+- req：クライアントから送られてきたリクエストの情報。
+- params：URLパラメータをまとめたもの。
+- userId：URL内で指定したパラメータの名前。
+今回のシステムでは、ユーザーIDやゲームIDをURLに含めるために使用する。
+エンドポイント
+APIがリクエストを受け付けるURLとHTTPメソッドの組み合わせ。
+
+例えば、GET /api/users/user001 と POST /api/users/user001/games/game001/clear は、それぞれ異なるエンドポイントとして扱われる。
+
+同じURLでもGETとPOSTでは役割を分けることができる。
 6. データ保存の仕組み
 今回はデータベースを使用せず、JSONファイルにデータを保存する方式を採用する。
 
@@ -118,6 +140,7 @@ JSONファイルは、文字列としてデータを保存できるファイル�
     }
   }
 }
+
 
 この構造では、
 - users：ユーザー全体の情報
@@ -144,6 +167,7 @@ readFile(filePath, 'utf8')
     console.log(data);
   });
 
+
 - readFile()：ファイルの読み込みを開始する。
 - .then()：読み込みが成功した後に実行する処理を登録する。
 - data：読み込んだファイルの内容。
@@ -158,13 +182,55 @@ JSON.stringify()	JavaScriptのオブジェクトをJSON文字列に変換する
 例えば、
 const data = JSON.parse('{"score":100}');
 
+
 これによって、JSON文字列をJavaScriptのオブジェクトとして扱えるようになる。
 
 逆に、
 const data = JSON.stringify({ score: 100 });
 
-とすれば、オブジェクトをJSON文字列に変換できる。
 
+とすれば、オブジェクトをJSON文字列に変換できる。
+スプレッド構文（...）
+スプレッド構文は、配列やオブジェクトの中身を展開するための書き方。
+
+例えば、
+const oldData = {
+  score: 100,
+  name: "Player"
+};
+
+const newData = {
+  ...oldData,
+  score: 200
+};
+
+
+この場合、...oldData によって元のオブジェクトの内容を展開し、新しいオブジェクトを作成する。
+
+score は後から指定した200で上書きされる。
+
+今回のシステムでは、ユーザーのクリア情報を更新するときに使用する。
+const nextUsers = {
+  users: {
+    ...users.users,
+    [userId]: {
+      clearedGameIds: [
+        ...users.users[userId].clearedGameIds,
+        gameId
+      ]
+    }
+  }
+};
+
+
+この処理では、
+- ...users.users：既存のユーザー情報を引き継ぐ。
+- [userId]：変数userIdの中身をキーとして使用する。
+- ...users.users[userId].clearedGameIds：既存のクリア済みゲームIDを引き継ぐ。
+- gameId：新しくクリアしたゲームIDを追加する。
+という処理を行っている。
+
+元のデータを直接変更するのではなく、新しいデータを作ることで、保存前のデータと保存後のデータを分けて扱える。
 7. TypeScriptのinterfaceとexport
 interface
 interface は、オブジェクトがどのようなデータを持つのかを定義する仕組み。
@@ -173,6 +239,7 @@ interface は、オブジェクトがどのようなデータを持つのかを�
 interface User {
   clearedGameIds: string[];
 }
+
 
 これは User というオブジェクトが、文字列の配列である clearedGameIds を持つことを定義している。
 
@@ -183,6 +250,7 @@ interface UserStorage {
   users: { [userId: string]: User }
 }
 
+
 これはユーザーIDをキーとして、対応するユーザー情報を管理する構造。
 export と import
 export は、別のファイルから関数や変数などを利用できるようにする仕組み。
@@ -190,12 +258,12 @@ export function loadUsers() {
   // 処理
 }
 
+
 別のファイルでは import を使用する。
 import { loadUsers } from './services/userStorage.js';
 
 
 C#の public に少し似ているが、export はファイル（モジュール）間で機能を共有するための仕組み。
-
 8. エラー処理
 プログラムでは、想定外の状況が発生することがある。
 
@@ -212,6 +280,7 @@ readFile(filePath, 'utf8')
     console.error(error);
   });
 
+
 error には発生したエラーの情報が入る。
 throw
 throw はエラーを発生させたり、受け取ったエラーを再度上位に伝えたりするために使用する。
@@ -219,21 +288,52 @@ if (error.code !== 'ENOENT') {
   throw error;
 }
 
+
 ENOENT は、指定したファイルやディレクトリが存在しない場合などに発生するエラーコード。
 
 今回のシステムでは、ファイルが存在しない場合は初期ファイルを作成し、それ以外のエラーはそのまま伝えるようにしている。
+async / await
+async と await は、Promiseを扱うための構文。
 
+Promiseを使用した非同期処理を、通常の処理に近い書き方で記述できる。
+
+例えば、
+async function loadData() {
+  const data = await readFile(filePath, 'utf8');
+  console.log(data);
+}
+
+
+- async：関数が非同期処理を行うことを示す。
+- await：Promiseの処理が完了するまで、その行の後続処理を待つ。
+- data：読み込みが完了した後に受け取るデータ。
+await を使用することで、読み込みが終わる前に次の処理へ進んでしまうことを防げる。
+try / catch
+async / await と組み合わせて、エラーを処理するために使用する。
+try {
+  await saveUsers(nextUsers);
+} catch (error) {
+  console.error(error);
+}
+
+
+- try：エラーが発生する可能性のある処理を書く。
+- catch：tryの中でエラーが発生した場合に実行する処理を書く。
+今回のシステムでは、ユーザーデータの保存に失敗した場合にエラーを記録し、クライアントへサーバーエラーを返すために使用する。
 9. ユーザー識別の仕組み
 今回はユーザー登録を行わないため、ブラウザごとに匿名IDを発行する。
 
 IDの生成には、ブラウザに用意されている crypto.randomUUID() を使用する。
 const userId = crypto.randomUUID();
 
+
 生成したIDは localStorage に保存する。
 localStorage.setItem('userId', userId);
 
+
 次回アクセス時には、
 const userId = localStorage.getItem('userId');
+
 
 で保存済みのIDを取得できる。
 localStorage
@@ -245,12 +345,12 @@ localStorage
 今回は匿名IDだけをスマートフォン側に保存し、クリア記録はサーバー側で管理する。
 
 なお、匿名IDは本人確認や認証を保証するものではない。
-
 10. 現在のデータ管理の構成
 ここまでの内容をまとめると、次のような構成になる。
 
 フロントエンド（React）
-匿名IDをlocalStorageに保存ゲームのクリア情報をAPIに送信
+匿名IDをlocalStorageに保存
+ゲームのクリア情報をAPIに送信
 ↓↑
 HTTP / JSON
 バックエンド（Express）
@@ -258,3 +358,75 @@ HTTP / JSON
 ↓↑
 JSONファイル（users.json）
 ユーザーIDとクリア済みゲームIDを保存
+現在実装しているAPI
+今回のシステムでは、主に次の2つのAPIを使用する。
+HTTPメソッド	URL	役割
+POST	/api/users/:userId/games/:gameId/clear	ゲームのクリア情報を保存する
+GET	/api/users/:userId	ユーザーのクリア情報を取得する
+
+POST：クリア情報の保存
+ゲームをクリアしたときに、フロントエンドからサーバーへPOSTリクエストを送る。
+
+例えば、
+
+POST /api/users/user001/games/game001/clear
+
+このURLでは、
+- user001：クリアしたユーザーのID
+- game001：クリアしたゲームのID
+を表している。
+
+サーバー側では、
+const userId = req.params.userId;
+const gameId = req.params.gameId;
+
+
+のようにしてURLからそれぞれの値を取得する。
+
+今回のAPIでは、URLにクリア対象のゲームIDが含まれており、アクセスすること自体を「そのゲームをクリアした」という操作として扱う。
+
+そのため、リクエストボディに cleared: true のような情報を送る必要はない。
+
+サーバー側では、
+1. ユーザーIDとゲームIDが正しいか確認する。
+2. ユーザーが存在しなければ新しく作成する。
+3. すでにクリア済みのゲームでないか確認する。
+4. 新しいクリア情報を作成する。
+5. JSONファイルに保存する。
+6. 保存に成功したら、メモリ上のデータも更新する。
+7. クライアントへ結果を返す。
+という流れで処理する。
+GET：クリア情報の取得
+コレクションページを表示するときに、ユーザーのクリア情報を取得する。
+
+例えば、
+
+GET /api/users/user001
+
+このURLでは、user001のクリア情報を取得する。
+
+サーバー側では、
+res.status(200).json({
+  clearedGameIds: users.users[userId].clearedGameIds
+});
+
+
+のようにして、クリア済みゲームIDの一覧をJSON形式で返す。
+
+まだユーザーが存在しない場合は、空の配列を返す。
+{
+  "clearedGameIds": []
+}
+
+
+この情報をフロントエンドで受け取り、獲得済みのマークを表示する。
+データ保存時の注意点
+今回のシステムでは、JSONファイルを直接書き換えるのではなく、新しいデータを作成してから保存する方式を採用している。
+
+また、保存が成功してからメモリ上のデータを更新する。
+await saveUsers(nextUsers);
+users = nextUsers;
+
+
+この順番にすることで、ファイルへの保存に失敗した場合に、保存されていないデータをメモリ上だけで更新してしまうことを防げる。
+ただし、同時に複数のリクエストが来た場合の保存処理や、ファイル書き込み中にサーバーが停止した場合など、今後さらに対策が必要な部分もある。
